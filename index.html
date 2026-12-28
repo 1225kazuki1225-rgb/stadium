@@ -157,7 +157,7 @@ select{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px so
 </div>
 <div class="card"><b>🔥 連続 <span id="streak">0</span> 日</b>
 <div class="stamps" id="stamps" style="margin-top:8px"></div></div>
-<div class="card"><b>今日の練習</b><div id="todaylog" class="sub" style="margin-top:6px"></div></div>
+<div class="card"><b>今日の練習</b> <span class="sub" id="todayPts"></span><div id="todaylog" class="sub" style="margin-top:6px"></div></div>
 </section>
 
 <section id="s-meas" class="hide">
@@ -370,7 +370,7 @@ function lv(x){return (x||0)>=TH[7]?2:(x||0)>=TH[5]?1:0}
 function alv(avg){var i=15;while(i>0&&avg<AT[i])i--;return i}
 function dayset(){var o={};S.log.forEach(function(l){var m=menu(l.m);if(m&&!m.my)o[l.d]=1});return o}
 function myToday(){var t=ymd(new Date()),s=0;S.log.forEach(function(l){if(l.d===t){var m=menu(l.m);if(m&&m.my)s+=l.n*m.w}});return Math.min(s,MYCAP)}
-function pp(){var days={},s=0,my={};S.log.forEach(function(l){var m=menu(l.m);if(m){if(m.my)my[l.d]=(my[l.d]||0)+l.n*m.w;else{s+=l.n*m.w+(l.b||0);days[l.d]=1}}});Object.keys(my).forEach(function(d){s+=Math.min(my[d],MYCAP)});return Math.round(s+BONUS*Object.keys(days).length)}
+var DAYCAP=100;function dayPts(d){var s=0,my=0,has=false;S.log.forEach(function(l){if(l.d!==d)return;var m=menu(l.m);if(!m)return;if(m.my)my+=l.n*m.w;else{s+=l.n*m.w+(l.b||0);has=true}});return Math.min(DAYCAP,Math.round(s+Math.min(my,MYCAP)+(has?BONUS:0)))}function pp(){var days={};S.log.forEach(function(l){days[l.d]=1});var s=0;Object.keys(days).forEach(function(d){s+=dayPts(d)});return s}
 function plv(p){for(var i=40;i>=0;i--)if(p>=PT[i])return i;return 0}
 function spt(p,a){var r=0;SPT.forEach(function(x,i){if(p>=x.p&&a>=x.a)r=i+1});return r}
 function streakDays(){var days=dayset(),sc=0,d=new Date();if(!days[ymd(d)])d.setDate(d.getDate()-1);while(days[ymd(d)]){sc++;d.setDate(d.getDate()-1)}return sc}
@@ -493,7 +493,7 @@ function parentHtml(al,pl,spi){
  if(!S.pw)return '<div class="sub">称号の一覧は、保護者用です。保護者の方が、はじめにパスワード(4文字以上)を決めてください。</div><div class="row"><input type="password" id="pwNew" placeholder="パスワード"><button class="q" id="pwSet">決める</button></div>';
  if(pwMode==='forgot')return '<div class="sub">リセット用コードと、新しいパスワードを入れてください。</div><div class="row"><input type="password" id="pwRec" placeholder="リセット用コード"></div><div class="row"><input type="password" id="pwNew" placeholder="新しいパスワード(4文字以上)"><button class="q" id="pwReset">再設定</button></div>';
  return '<div class="sub">称号の一覧は、保護者用です。パスワードを入れてね。</div><div class="row"><input type="password" id="pwIn" placeholder="パスワード"><button class="q" id="pwOk">ひらく</button></div><button class="q" id="pwForgot" style="margin-top:8px">パスワードを忘れたとき</button>'}
-function rules(al,pl,spi){var h='<b>① 練習ポイント</b><div class="sub">どのメニューも、目安をやり切ったら1回=10pt(ストレッチとメンタル・野球IQは5pt)。本日のおまかせメニューを3個全部やると+5ptのボーナス。マイメニューは1回=5pt(1日'+MYCAP+'ptまで)。マイメニュー以外のメニューをやった日は、その日の最初の1回に +'+BONUS+'pt のボーナス。連続日数も、その日だけ数えるよ。<br>★は、次のレベルまでの道のりを4つに分けたもの。★が増えると、イラストの星がともって光も強くなるよ。</div>';
+function rules(al,pl,spi){var h='<b>① 練習ポイント</b><div class="sub">どのメニューも、目安をやり切ったら1回=10pt(ストレッチとメンタル・野球IQは5pt)。本日のおまかせメニューを3個全部やると+5ptのボーナス。マイメニューは1回=5pt(1日'+MYCAP+'ptまで)。マイメニュー以外のメニューをやった日は、その日の最初の1回に +'+BONUS+'pt のボーナス。連続日数も、その日だけ数えるよ。1日にもらえるポイントは全部で100ptまで。<br>★は、次のレベルまでの道のりを4つに分けたもの。★が増えると、イラストの星がともって光も強くなるよ。</div>';
  h+='<b>② 特殊能力(チャンス・盗塁・選球眼は10打席たまってから)</b><div class="sub">'+SP.map(function(x){return x.e+x.n+'('+x.u+') △'+x.t[0]+' ○'+x.t[1]+' ◎'+x.t[2]}).join('<br>')+'</div>';
  h+='<b>③ 能力ランクの目安(G〜Aの真ん中がD=標準、Sは別格)</b><div class="scr"><table class="rt"><tr><th></th>'+LET.map(function(l){return '<th>'+l+'</th>'}).join('')+'</tr>';
  [['meet','打率'],['power','長打率'],['run','一塁駆け抜け(秒)'],['lap','ベース一周(秒)'],['arm','遠投(m)'],['velo','球速(km/h)'],['def','守備率']].forEach(function(r){h+='<tr><td>'+r[1]+'</td>'+[0,1,2,3,4,5,6,7].map(function(i){return '<td>'+(i?fmtS(r[0],toR(r[0],TH[i])):'–')+'</td>'}).join('')+'</tr>'});
@@ -539,7 +539,7 @@ function render(){
   $('mdesc').innerHTML=sel.g?'<div class="warn"><b>'+cc.e+' '+cc.n+'('+cc.sub+')</b><br><b>伸びる力</b> '+sel.g+'<br><b>目安</b> '+sel.t+'<br><b>やり方</b> '+sel.h+'<br><span class="sub">目安をやり切ったら1回 = '+sel.w+'pt</span></div>':''}
  $('unit').textContent=sel.u;prev();
  var today=ymd(new Date()),tl=S.log.filter(function(l){return l.d===today});
- renderOma();$('todaylog').innerHTML=tl.length?tl.map(function(l){var m=menu(l.m);return m.e+' '+esc(m.n)+' '+l.n+m.u}).join('<br>'):'まだ記録がないよ。最初の1回をやろう!';
+ renderOma();$('todayPts').textContent='今日 '+dayPts(today)+' / 100pt';$('todaylog').innerHTML=tl.length?tl.map(function(l){var m=menu(l.m);return m.e+' '+esc(m.n)+' '+l.n+m.u}).join('<br>'):'まだ記録がないよ。最初の1回をやろう!';
  var days=dayset(),d,st='',i,k2;$('streak').textContent=streakDays();
  for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);k2=ymd(d);st+='<div class="'+(days[k2]?'d':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<br>'+(days[k2]?'⚾':'')+'</div>'}
  $('stamps').innerHTML=st;
