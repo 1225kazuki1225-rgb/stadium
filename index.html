@@ -138,6 +138,12 @@ select{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px so
 
 <section id="s-today">
 <div class="card">
+<b>🎲 本日のおまかせメニュー</b>
+<div class="sub" style="margin-top:6px">ボタンを押すと、練習メニューがランダムに3個出るよ。おまかせで記録すると、1メニューごとに+5ptボーナス!</div>
+<button class="go" id="omakase">🎲 おまかせ3個を出す</button>
+<div id="omakaseList" style="margin-top:8px"></div>
+</div>
+<div class="card">
 <b>① ジャンルを選ぶ</b>
 <div class="menus" id="cats" style="margin-top:8px"></div>
 <b style="display:block;margin-top:12px">② メニューを選ぶ</b>
@@ -282,7 +288,7 @@ var RAW=`#swing|素振り|打つ力|🏏
 var CATS=[],MENUS=[];
 RAW.split('\n').forEach(function(l){var cur=CATS[CATS.length-1];
  if(l[0]==='#'){var p=l.slice(1).split('|');CATS.push({id:p[0],n:p[1],sub:p[2],e:p[3],items:[]})}
- else if(l){var q=l.split('§'),it={id:cur.id+'_'+(cur.items.length+1),n:q[0],g:q[1],t:q[2],h:q[3],u:'回',d:1,w:(cur.id==='stretch'?5:10),c:cur.id,e:cur.e};cur.items.push(it);MENUS.push(it)}});
+ else if(l){var q=l.split('§'),it={id:cur.id+'_'+(cur.items.length+1),n:q[0],g:q[1],t:q[2],h:q[3],u:'回',d:1,w:((cur.id==='stretch'||cur.id==='mental')?5:10),c:cur.id,e:cur.e};cur.items.push(it);MENUS.push(it)}});
 CATS.push({id:'my',n:'マイメニュー',sub:'自分で決める練習',e:'✏️',items:[]});
 var MYNONE={id:'',n:'',c:'my',u:'回',d:1,w:5,e:'✏️'};
 /* 以前のメニュー(記録を残すため。選択肢には出ない) */
@@ -364,7 +370,7 @@ function lv(x){return (x||0)>=TH[7]?2:(x||0)>=TH[5]?1:0}
 function alv(avg){var i=15;while(i>0&&avg<AT[i])i--;return i}
 function dayset(){var o={};S.log.forEach(function(l){var m=menu(l.m);if(m&&!m.my)o[l.d]=1});return o}
 function myToday(){var t=ymd(new Date()),s=0;S.log.forEach(function(l){if(l.d===t){var m=menu(l.m);if(m&&m.my)s+=l.n*m.w}});return Math.min(s,MYCAP)}
-function pp(){var days={},s=0,my={};S.log.forEach(function(l){var m=menu(l.m);if(m){if(m.my)my[l.d]=(my[l.d]||0)+l.n*m.w;else{s+=l.n*m.w;days[l.d]=1}}});Object.keys(my).forEach(function(d){s+=Math.min(my[d],MYCAP)});return Math.round(s+BONUS*Object.keys(days).length)}
+function pp(){var days={},s=0,my={};S.log.forEach(function(l){var m=menu(l.m);if(m){if(m.my)my[l.d]=(my[l.d]||0)+l.n*m.w;else{s+=l.n*m.w+(l.b||0);days[l.d]=1}}});Object.keys(my).forEach(function(d){s+=Math.min(my[d],MYCAP)});return Math.round(s+BONUS*Object.keys(days).length)}
 function plv(p){for(var i=40;i>=0;i--)if(p>=PT[i])return i;return 0}
 function spt(p,a){var r=0;SPT.forEach(function(x,i){if(p>=x.p&&a>=x.a)r=i+1});return r}
 function streakDays(){var days=dayset(),sc=0,d=new Date();if(!days[ymd(d)])d.setDate(d.getDate()-1);while(days[ymd(d)]){sc++;d.setDate(d.getDate()-1)}return sc}
@@ -487,7 +493,7 @@ function parentHtml(al,pl,spi){
  if(!S.pw)return '<div class="sub">称号の一覧は、保護者用です。保護者の方が、はじめにパスワード(4文字以上)を決めてください。</div><div class="row"><input type="password" id="pwNew" placeholder="パスワード"><button class="q" id="pwSet">決める</button></div>';
  if(pwMode==='forgot')return '<div class="sub">リセット用コードと、新しいパスワードを入れてください。</div><div class="row"><input type="password" id="pwRec" placeholder="リセット用コード"></div><div class="row"><input type="password" id="pwNew" placeholder="新しいパスワード(4文字以上)"><button class="q" id="pwReset">再設定</button></div>';
  return '<div class="sub">称号の一覧は、保護者用です。パスワードを入れてね。</div><div class="row"><input type="password" id="pwIn" placeholder="パスワード"><button class="q" id="pwOk">ひらく</button></div><button class="q" id="pwForgot" style="margin-top:8px">パスワードを忘れたとき</button>'}
-function rules(al,pl,spi){var h='<b>① 練習ポイント</b><div class="sub">どのメニューも、目安をやり切ったら1回=10pt(ストレッチは5pt)。マイメニューは1回=5pt(1日'+MYCAP+'ptまで)。マイメニュー以外のメニューをやった日は、その日の最初の1回に +'+BONUS+'pt のボーナス。連続日数も、その日だけ数えるよ。<br>★は、次のレベルまでの道のりを4つに分けたもの。★が増えると、イラストの星がともって光も強くなるよ。</div>';
+function rules(al,pl,spi){var h='<b>① 練習ポイント</b><div class="sub">どのメニューも、目安をやり切ったら1回=10pt(ストレッチとメンタル・野球IQは5pt)。本日のおまかせメニューで記録すると、1メニューごとに+5ptのボーナス。マイメニューは1回=5pt(1日'+MYCAP+'ptまで)。マイメニュー以外のメニューをやった日は、その日の最初の1回に +'+BONUS+'pt のボーナス。連続日数も、その日だけ数えるよ。<br>★は、次のレベルまでの道のりを4つに分けたもの。★が増えると、イラストの星がともって光も強くなるよ。</div>';
  h+='<b>② 特殊能力(チャンス・盗塁・選球眼は10打席たまってから)</b><div class="sub">'+SP.map(function(x){return x.e+x.n+'('+x.u+') △'+x.t[0]+' ○'+x.t[1]+' ◎'+x.t[2]}).join('<br>')+'</div>';
  h+='<b>③ 能力ランクの目安(G〜Aの真ん中がD=標準、Sは別格)</b><div class="scr"><table class="rt"><tr><th></th>'+LET.map(function(l){return '<th>'+l+'</th>'}).join('')+'</tr>';
  [['meet','打率'],['power','長打率'],['run','一塁駆け抜け(秒)'],['lap','ベース一周(秒)'],['arm','遠投(m)'],['velo','球速(km/h)'],['def','守備率']].forEach(function(r){h+='<tr><td>'+r[1]+'</td>'+[0,1,2,3,4,5,6,7].map(function(i){return '<td>'+(i?fmtS(r[0],toR(r[0],TH[i])):'–')+'</td>'}).join('')+'</tr>'});
@@ -533,7 +539,7 @@ function render(){
   $('mdesc').innerHTML=sel.g?'<div class="warn"><b>'+cc.e+' '+cc.n+'('+cc.sub+')</b><br><b>伸びる力</b> '+sel.g+'<br><b>目安</b> '+sel.t+'<br><b>やり方</b> '+sel.h+'<br><span class="sub">目安をやり切ったら1回 = '+sel.w+'pt</span></div>':''}
  $('unit').textContent=sel.u;prev();
  var today=ymd(new Date()),tl=S.log.filter(function(l){return l.d===today});
- $('todaylog').innerHTML=tl.length?tl.map(function(l){var m=menu(l.m);return m.e+' '+esc(m.n)+' '+l.n+m.u}).join('<br>'):'まだ記録がないよ。最初の1回をやろう!';
+ renderOma();$('todaylog').innerHTML=tl.length?tl.map(function(l){var m=menu(l.m);return m.e+' '+esc(m.n)+' '+l.n+m.u}).join('<br>'):'まだ記録がないよ。最初の1回をやろう!';
  var days=dayset(),d,st='',i,k2;$('streak').textContent=streakDays();
  for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);k2=ymd(d);st+='<div class="'+(days[k2]?'d':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<br>'+(days[k2]?'⚾':'')+'</div>'}
  $('stamps').innerHTML=st;
@@ -553,6 +559,9 @@ function render(){
  $('recs').innerHTML=rs.map(function(r){return '<div class="log"><span>'+r.d.slice(5)+' '+r.x+'</span>'+dbtn(r.t+':'+r.id)+'</div>'}).join('')||'<div class="sub">まだなし</div>';
  $('nameIn').value=S.name;renderCard(v,avg,al,spi);renderGames();renderAlbum(v,al,P,pl,spi);
 }
+
+var oma=[];
+function renderOma(){var el=$('omakaseList');if(!el)return;el.innerHTML=oma.map(function(id,i){var m=menu(id),done=S.log.some(function(l){return l.d===ymd(new Date())&&l.m===id&&l.b});return '<div class="warn" style="margin-top:8px"><b>'+m.e+' '+m.n+'</b> <span class="sub">'+m.w+'pt + ボーナス5pt</span><br><span class="sub">目安 '+m.t+'</span><br><button class="q" data-oma="'+i+'" '+(done?'disabled':'')+'>'+(done?'✅ 記録済み':'✅ やった!記録する')+'</button></div>'}).join('')}
 function prev(){var n=parseInt($('cnt').value)||0,pv=n*sel.w;if(sel.my)pv=Math.max(0,Math.min(pv,MYCAP-myToday()));$('ptprev').textContent=(n?'この練習で +'+(Math.round(pv*10)/10)+'pt':'')+(sel.my?(n?' ':'')+'(今日のマイメニュー '+myToday()+'/'+MYCAP+'pt)':'')+((sel.c==='arm'||sel.c==='velo')?(n?' ':'')+'⚠ 投げすぎ注意!球数はチームのルールを守って、痛いときは休もう':'')}
 function num(i){return parseInt($(i).value)||0}
 function setMT(t){mt=t;var c=MT[t];$('mlab').textContent=c.l;$('mval').placeholder=c.ph;$('mval').step=c.st;$('mhint').textContent=c.h;
@@ -583,6 +592,8 @@ document.addEventListener('click',function(e){
  else if(t.id==='pwChange'){pwMode='change';render()}
  else if(t.id==='pwChg'){var w3=$('pwNew').value;if(w3.length<4){toast('4文字以上で決めてね');return}S.pw=hsh(w3);save();pwMode='';toast('パスワードをかえたよ');render()}
  else if(t.id==='saveName'){S.name=$('nameIn').value.trim()||'ぼく';save();render()}
+ else if(t.id==='omakase'){var pool=MENUS.filter(function(m){return !m.old&&m.c!=='my'}),picked=[],cats={};pool=pool.slice();while(picked.length<3&&pool.length){var i=Math.floor(Math.random()*pool.length),m=pool.splice(i,1)[0];if(cats[m.c])continue;cats[m.c]=1;picked.push(m.id)}oma=picked;render()}
+ else if(t.dataset.oma!==undefined){var om=menu(oma[+t.dataset.oma]);if(!om)return;var b1=snap();S.log.push({d:ymd(new Date()),m:om.id,n:1,b:5});save();report(b1);render()}
  else if(t.id==='add'){var n=parseInt($('cnt').value);if(!sel.id){toast('マイメニューを足して、えらんでね');return}if(!n||n<1){toast('回数を入れてね!');return}
   var capMsg='';if(sel.my){var room=Math.floor((MYCAP-myToday())/sel.w+1e-9);if(room<=0){toast('今日のマイメニューは、上限の'+MYCAP+'ptまでだよ。ほかのメニューでポイントをためよう!');return}if(n>room){n=room;capMsg='マイメニューは1日'+MYCAP+'ptまで。'+room+'回ぶんだけ記録したよ'}}
   var b0=snap();S.log.push({d:ymd(new Date()),m:sel.id,n:n});save();$('cnt').value=sel.d;report(b0);render();if(capMsg)setTimeout(function(){toast('⚠ '+capMsg)},3400)}
