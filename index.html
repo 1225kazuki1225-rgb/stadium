@@ -157,7 +157,8 @@ select{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px;border:1px so
 </div>
 <div class="card"><b>🔥 連続 <span id="streak">0</span> 日</b>
 <div class="stamps" id="stamps" style="margin-top:8px"></div></div>
-<div class="card"><b>今日の練習</b> <span class="sub" id="todayPts"></span><div id="todaylog" class="sub" style="margin-top:6px"></div></div>
+<div class="card"><b>今日の練習</b> <span class="sub" id="todayPts"></span><div id="todaylog" style="margin-top:6px"></div></div>
+<div class="card"><b>📅 練習の履歴</b> <span class="sub" id="histSum"></span><div class="sub" style="margin:4px 0 8px">過去の練習を振り返れるよ。間違えた記録は✕を押して、もう一度「消す?」を押すと消えるよ。ポイントもその分へるよ。</div><div id="hist" class="hl"></div></div>
 </section>
 
 <section id="s-meas" class="hide">
@@ -339,7 +340,7 @@ var KEY='baseballApp1',S={name:'ぼく',log:[],goals:{},ag:{},meas:[],games:[],p
 var RECOV='-1151683445';
 function hsh(t){var h=5381,i;t='ps|'+t;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)}
 function $(i){return document.getElementById(i)}
-function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&typeof o==='object'){for(var k in o)S[k]=o[k]}}}catch(e){}}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);if(o&&typeof o==='object'){for(var k in o)S[k]=o[k]}}}catch(e){}var seen={},changed=false;(S.log||[]).forEach(function(l,i){if(!l.id||seen[l.id]){l.id='l'+Date.now()+'_'+i;changed=true}seen[l.id]=1});if(changed)save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できなかったよ')}}
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function mon(){var d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}
@@ -417,8 +418,7 @@ function specialArt(i,al,pl,v,st){var u=SIMG[i],nm=SPT[i-1].n,c=PAL[al>>1];
  return levelArt(al,pl,i,v,-1).replace(/<\/svg>$/,'')+'<rect x="2" y="2" width="116" height="116" rx="13" fill="none" stroke="#ffd23f" stroke-width="3"/><path d="M16 3h88l-9 16H25z" fill="#b8860b" stroke="#fff2a8" stroke-width="1"/><text x="60" y="14.5" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">★ '+nm+' ★</text>'+starFx(st||0,c)+'</svg>'}
 function celebrate(i){var x=SPT[i-1],v=vals(),al=alv(avgOf(v)),P=pp(),pl=plv(P);
  $('big').innerHTML='<div style="text-align:center"><div style="font-size:22px;font-weight:900;color:#ffd23f;margin-bottom:10px">🎊 獲得条件を達成!</div>'+specialArt(i,al,pl,v,starN(P,pl))+'<div style="margin-top:10px;font-weight:900;font-size:20px;color:#ffd23f">👑 特殊称号「'+x.n+'」</div><div class="sub">練習レベル'+x.p+'以上 かつ 能力レベル'+x.a+'以上 を達成!</div><div class="sub" style="margin-top:6px">タップで閉じる</div></div>';$('big').className=''}
-function lvDates(){var ev=S.log.slice().sort(function(a,b){return a.d.localeCompare(b.d)}),cum=0,res={},L=1,seen={},myU={};
- ev.forEach(function(l){var m=menu(l.m);if(!m)return;if(!m.my&&!seen[l.d]){seen[l.d]=1;cum+=BONUS}var add=l.n*m.w;if(m.my){var u=myU[l.d]||0;add=Math.max(0,Math.min(add,MYCAP-u));myU[l.d]=u+add}cum+=add;while(L<=40&&Math.round(cum)>=PT[L]){res[L]=l.d;L++}});res[0]=ev.length?ev[0].d:'';return res}
+function lvDates(){var days={},cum=0,res={},L=1;S.log.forEach(function(l){days[l.d]=1});var ds=Object.keys(days).sort();ds.forEach(function(d){cum+=dayPts(d);while(L<=40&&cum>=PT[L]){res[L]=d;L++}});res[0]=ds.length?ds[0]:'';return res}
 function fd(d){return d?d.slice(5).replace('-','/'):''}
 function renderAlbum(v,al,P,pl,spi){var dts=lvDates(),h='',last=Math.min(40,pl+3),L;
  for(L=0;L<=last;L++){var lock=L>pl,sub=lock?'あと'+Math.max(0,PT[L]-P)+'pt':(L===pl?'いま':(L===0?'スタート':fd(dts[L])+' 到達'));
@@ -500,6 +500,9 @@ function rules(al,pl,spi){var h='<b>① 練習ポイント</b><div class="sub">�
  return h+'</table></div><div class="sub">【走力・肩力・球速】<br>'+LET.map(function(l,i){return l+'='+RD[i]}).join('<br>')+'<br><br>【打撃・守備】<br>'+LET.map(function(l,i){return l+'='+RD2[i]}).join('<br>')+'<br><br>表の数字=そのランクになる最低ライン(GはF未満)。タイムは0.1秒、距離・球速は1m・1km/h、打率などは.001より細かい部分を切り捨てて判定するよ。走力は塁間走と一周の高いほう。ミート・パワーは10打席(打数+四死球)、守備は10回の守備(捕球+エラー)がたまるまで測定中で、能力には反映されないよ。ランクの目安は、実際の記録を見て調整できるよ。</div><b>④ 🔒 保護者用: 称号の一覧</b>'+parentHtml(al,pl,spi)}
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function dbtn(k){return '<button class="del'+(delArm===k?' arm':'')+'" data-del="'+k+'" aria-label="消す">'+(delArm===k?'消す?':'✕')+'</button>'}
+function logMenu(l){return menu(l.m)||{e:'⚾',n:'(不明なメニュー)',u:'回',w:0}}
+function logRow(l){var m=logMenu(l),pt=l.n*m.w+(l.b||0);return '<div class="log"><span>'+m.e+' '+esc(m.n)+' '+l.n+m.u+(l.o?' <span class="sub">🎲おまかせ</span>':'')+(l.b?' <span class="sub">+'+l.b+'ptボーナス</span>':'')+' <span class="sub">'+pt+'pt</span></span>'+dbtn('log:'+l.id)+'</div>'}
+function renderHistory(){var el=$('hist');if(!el)return;var days={};S.log.forEach(function(l){(days[l.d]=days[l.d]||[]).push(l)});var ds=Object.keys(days).sort().reverse();$('histSum').textContent=S.log.length?'全'+S.log.length+'件 / '+ds.length+'日分':'';if(!ds.length){el.innerHTML='<div class="sub">まだ練習の記録がないよ。</div>';return}var WD=['日','月','火','水','木','金','土'];el.innerHTML=ds.map(function(d){var dt=new Date(d+'T00:00:00'),pts=dayPts(d);return '<div style="margin:10px 0 2px"><b>'+d.replace(/-/g,'/')+'('+WD[dt.getDay()]+')</b> <span class="sub">その日 '+pts+'pt'+(pts>=DAYCAP?'（上限）':'')+'</span></div>'+days[d].slice().reverse().map(logRow).join('')}).join('')}
 function renderGames(){var gs=S.games.slice().sort(function(a,b){return b.d.localeCompare(a.d)||b.id-a.id}),s=sums();
  $('gsum').textContent=gs.length?'通算 '+gs.length+'試合 / 率 '+(s.ab?(s.h/s.ab).toFixed(3).replace(/^0/,''):'–')+'・'+s.hr+'本 '+s.rbi+'点 '+s.sb+'盗 / 捕球'+s.po+'・エラー'+s.e:'まだ試合の記録がないよ。「試合を記録」から入れよう!';
  $('glist').innerHTML=gs.map(function(g){
@@ -539,7 +542,7 @@ function render(){
   $('mdesc').innerHTML=sel.g?'<div class="warn"><b>'+cc.e+' '+cc.n+'('+cc.sub+')</b><br><b>伸びる力</b> '+sel.g+'<br><b>目安</b> '+sel.t+'<br><b>やり方</b> '+sel.h+'<br><span class="sub">目安をやり切ったら1回 = '+sel.w+'pt</span></div>':''}
  $('unit').textContent=sel.u;prev();
  var today=ymd(new Date()),tl=S.log.filter(function(l){return l.d===today});
- renderOma();$('todayPts').textContent='今日 '+dayPts(today)+' / 100pt';$('todaylog').innerHTML=tl.length?tl.map(function(l){var m=menu(l.m);return m.e+' '+esc(m.n)+' '+l.n+m.u}).join('<br>'):'まだ記録がないよ。最初の1回をやろう!';
+ renderOma();$('todayPts').textContent='今日 '+dayPts(today)+' / '+DAYCAP+'pt';$('todaylog').innerHTML=tl.length?tl.slice().reverse().map(logRow).join(''):'<div class="sub">まだ記録がないよ。最初の1回をやろう!</div>';renderHistory();
  var days=dayset(),d,st='',i,k2;$('streak').textContent=streakDays();
  for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);k2=ymd(d);st+='<div class="'+(days[k2]?'d':'')+'">'+(d.getMonth()+1)+'/'+d.getDate()+'<br>'+(days[k2]?'⚾':'')+'</div>'}
  $('stamps').innerHTML=st;
@@ -582,7 +585,7 @@ document.addEventListener('click',function(e){
  else if(t.dataset.alb!==undefined){albOpen(+t.dataset.alb)}
  else if(t.dataset.albs!==undefined){albSpOpen(+t.dataset.albs)}
  else if(t.dataset.mt){setMT(t.dataset.mt)}
- else if(t.dataset.del){var dk=t.dataset.del;if(delArm!==dk){delArm=dk;render();setTimeout(function(){if(delArm===dk){delArm='';render()}},3000);return}var p=dk.split(':');delArm='';if(p[0]==='my'){var mi=(S.my||[]).filter(function(r){return r.id===p[1]})[0];if(mi)mi.del=1;if(sel.id===p[1])sel=MYNONE}else S[p[0]]=S[p[0]].filter(function(r){return String(r.id)!==p[1]});save();render()}
+ else if(t.dataset.del){var dk=t.dataset.del;if(delArm!==dk){delArm=dk;render();setTimeout(function(){if(delArm===dk){delArm='';render()}},3000);return}var p=dk.split(':');delArm='';if(p[0]==='log'){var gone=S.log.filter(function(r){return String(r.id)===p[1]})[0];S.log=S.log.filter(function(r){return String(r.id)!==p[1]});if(gone&&gone.o){var rest=S.log.filter(function(r){return r.d===gone.d&&r.o===gone.o});var uniq={};rest.forEach(function(r){uniq[r.m]=1});if(Object.keys(uniq).length<3)S.log.forEach(function(r){if(r.d===gone.d&&r.b)delete r.b})}save();render();toast('記録を消したよ');return}if(p[0]==='my'){var mi=(S.my||[]).filter(function(r){return r.id===p[1]})[0];if(mi)mi.del=1;if(sel.id===p[1])sel=MYNONE}else S[p[0]]=S[p[0]].filter(function(r){return String(r.id)!==p[1]});save();render()}
  else if(t.id==='myAdd'){var nm=$('myIn').value.trim().slice(0,20);if(!nm){toast('メニューの名前を入れてね');return}var it={id:'my_'+Date.now(),n:nm};(S.my||(S.my=[])).push(it);save();sel=menu(it.id);$('cnt').value=1;render()}
  else if(t.id==='pwSet'){var w=$('pwNew').value;if(w.length<4){toast('4文字以上で決めてね');return}S.pw=hsh(w);save();parentOpen=true;pwMode='';render()}
  else if(t.id==='pwOk'){if(hsh($('pwIn').value)===S.pw){parentOpen=true;pwMode='';render()}else toast('パスワードがちがうよ')}
@@ -593,10 +596,10 @@ document.addEventListener('click',function(e){
  else if(t.id==='pwChg'){var w3=$('pwNew').value;if(w3.length<4){toast('4文字以上で決めてね');return}S.pw=hsh(w3);save();pwMode='';toast('パスワードをかえたよ');render()}
  else if(t.id==='saveName'){S.name=$('nameIn').value.trim()||'ぼく';save();render()}
  else if(t.id==='omakase'){if(omaDoneToday()){toast('✅ 今日のおまかせメニューは達成済みだよ');return}var pool=MENUS.filter(function(m){return !m.old&&m.c!=='my'}),picked=[],cats={};pool=pool.slice();while(picked.length<3&&pool.length){var i=Math.floor(Math.random()*pool.length),m=pool.splice(i,1)[0];if(cats[m.c])continue;cats[m.c]=1;picked.push(m.id)}oma=picked;omaSet=Date.now();render()}
- else if(t.dataset.oma!==undefined){var om=menu(oma[+t.dataset.oma]);if(!om)return;var b1=snap();S.log.push({d:ymd(new Date()),m:om.id,n:1,o:1});var allDone=oma.every(function(id){return S.log.some(function(l){return l.d===ymd(new Date())&&l.m===id&&l.o===omaSet})});var bonusGiven=false;if(allDone&&!S.log.some(function(l){return l.d===ymd(new Date())&&l.b})){S.log[S.log.length-1].b=5;bonusGiven=true}save();report(b1);render();if(allDone)setTimeout(function(){toast(bonusGiven?'🎉 おまかせ3個クリア! +5ptボーナス':'🎉 おまかせ3個クリア!(今日のボーナスは受け取り済み)')},3400)}
+ else if(t.dataset.oma!==undefined){var om=menu(oma[+t.dataset.oma]);if(!om)return;var b1=snap();S.log.push({id:'l'+Date.now()+'_'+Math.floor(Math.random()*1e6),d:ymd(new Date()),m:om.id,n:1,o:omaSet});var allDone=oma.every(function(id){return S.log.some(function(l){return l.d===ymd(new Date())&&l.m===id&&l.o===omaSet})});var bonusGiven=false;if(allDone&&!S.log.some(function(l){return l.d===ymd(new Date())&&l.b})){S.log[S.log.length-1].b=5;bonusGiven=true}save();report(b1);render();if(allDone)setTimeout(function(){toast(bonusGiven?'🎉 おまかせ3個クリア! +5ptボーナス':'🎉 おまかせ3個クリア!(今日のボーナスは受け取り済み)')},3400)}
  else if(t.id==='add'){var n=parseInt($('cnt').value);if(!sel.id){toast('マイメニューを足して、えらんでね');return}if(!n||n<1){toast('回数を入れてね!');return}
   var capMsg='';if(sel.my){var room=Math.floor((MYCAP-myToday())/sel.w+1e-9);if(room<=0){toast('今日のマイメニューは、上限の'+MYCAP+'ptまでだよ。ほかのメニューでポイントをためよう!');return}if(n>room){n=room;capMsg='マイメニューは1日'+MYCAP+'ptまで。'+room+'回ぶんだけ記録したよ'}}
-  var b0=snap();S.log.push({d:ymd(new Date()),m:sel.id,n:n});save();$('cnt').value=sel.d;report(b0);render();if(capMsg)setTimeout(function(){toast('⚠ '+capMsg)},3400)}
+  var b0=snap();S.log.push({id:'l'+Date.now()+'_'+Math.floor(Math.random()*1e6),d:ymd(new Date()),m:sel.id,n:n});save();$('cnt').value=sel.d;report(b0);render();if(capMsg)setTimeout(function(){toast('⚠ '+capMsg)},3400)}
  else if(t.id==='addM'){var c=MT[mt],x=parseFloat($('mval').value);
   if(!(x>=c.min&&x<=c.max)){toast('数字をたしかめてね');return}
   var b=snap(),f=Math.pow(10,c.d);S.meas.push({id:Date.now(),d:$('mdate').value||ymd(new Date()),t:mt,v:Math.round(x*f)/f});save();$('mval').value='';report(b);render()}
